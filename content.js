@@ -64,20 +64,29 @@
   // ── Toggle button injection ────────────────────────────────────────────────
 
   function injectToggleButton() {
-    // Find the toolbar area above the PR list
-    const toolbar =
-      document.querySelector('.subnav') ||
-      document.querySelector('[data-testid="pulls-list-toolbar"]') ||
-      document.querySelector('.table-list-filters') ||
-      document.querySelector('.js-table-filter');
+    if (document.getElementById('pr-table-toggle-btn')) return;
 
-    if (!toolbar) {
-      // If no toolbar found, wait and retry
+    // Find the best place to put the toggle: inside the toolbar, after the
+    // existing filter controls, so it sits on the same line / row.
+    const toolbar =
+      document.querySelector('[data-testid="pulls-list-toolbar"]') ||
+      document.querySelector('.subnav-search-context + .subnav-search') ||
+      document.querySelector('.subnav .float-right') ||
+      document.querySelector('.subnav-spacer-right') ||
+      document.querySelector('.subnav');
+
+    // Also try the issues-list header area used by modern GitHub
+    const issueListHeader =
+      document.querySelector('.js-issues-list-topbar') ||
+      document.querySelector('[data-testid="issue-list-header"]');
+
+    const insertTarget = issueListHeader || toolbar;
+
+    if (!insertTarget) {
+      // If no toolbar found, wait and retry (up to a reasonable limit)
       setTimeout(injectToggleButton, 500);
       return;
     }
-
-    if (document.getElementById('pr-table-toggle-btn')) return;
 
     const wrapper = document.createElement('div');
     wrapper.className = 'pr-table-toggle-wrapper';
@@ -124,7 +133,9 @@
     sortWrapper.appendChild(sortSelect);
     wrapper.appendChild(sortWrapper);
 
-    toolbar.insertAdjacentElement('afterend', wrapper);
+    // Place the wrapper inside the toolbar (appended at the end) rather than
+    // after it, so it stays on the same visual row as other controls.
+    insertTarget.appendChild(wrapper);
   }
 
   function updateToggleButtonLabel() {
@@ -332,6 +343,28 @@
     let isApproved = false;
     let isAssignedToCurrentUser = false;
 
+    // Helper: add a reviewer name (dedup, check current user)
+    function addReviewer(rawName, state) {
+      const clean = rawName.replace(/^@/, '').trim();
+      // Ignore empty, very short, or clearly non-username strings
+      if (!clean || clean.length < 2 || /\s{2,}/.test(clean)) return;
+      // Ignore strings that look like UI labels rather than usernames
+      if (/^(issues|pull requests|actions|projects|security|insights|code|settings|discussions|wiki)$/i.test(clean)) return;
+
+      if (!reviewers.includes(clean)) reviewers.push(clean);
+
+      if (state === 'approved') {
+        if (!approvals.includes(clean)) approvals.push(clean);
+        isApproved = true;
+      } else if (state === 'changes_requested') {
+        if (!changesRequested.includes(clean)) changesRequested.push(clean);
+      }
+
+      if (currentUser && clean.toLowerCase() === currentUser.toLowerCase()) {
+        isAssignedToCurrentUser = true;
+      }
+    }
+
     // ── Strategy 1: explicit review-status text ───────────────────────────────
     const reviewStatusEls = row.querySelectorAll(
       '.review-status, [class*="review-status"], [data-testid*="review"]'
@@ -342,95 +375,87 @@
       if (text.includes('changes requested')) changesRequested.push('unknown');
     });
 
-    // ── Strategy 2: reviewer avatar tooltips ─────────────────────────────────
-    // GitHub shows reviewer avatars; each has a tooltip describing their review state
-    const avatarContainers = row.querySelectorAll(
-      '.review-status img, [data-testid="reviewer"] img, ' +
-      '.AvatarStack img, [aria-label*="reviewer"] img, ' +
-      '[class*="reviewer"] img, [data-hovercard-type="user"]'
-    );
+    // ── Strategy 2: reviewer avatar images inside reviewer-specific containers ─
+    // Only look for images that are inside elements explicitly tied to reviewers,
+    // NOT all user hovercards in the row (which would catch author, assignee, etc.)
+    const reviewerImgSelectors = [
+      '.review-status img',
+      '[data-testid="reviewer"] img',
+      '[aria-label*="reviewer"] img',
+      '[aria-label*="Reviewer"] img',
+      '[class*="reviewer"] img',
+    ];
+    const reviewerImgs = row.querySelectorAll(reviewerImgSelectors.join(', '));
 
-    avatarContainers.forEach(el => {
-      // The reviewer name is usually in `alt` or a nearby aria-label / tooltip
-      const name =
-        el.getAttribute('alt') ||
-        el.closest('[aria-label]')?.getAttribute('aria-label') ||
-        el.getAttribute('title') ||
-        '';
-      const cleanName = name.replace(/^@/, '').trim();
-      if (!cleanName) return;
+    reviewerImgs.forEach(img => {
+      const name = img.getAttribute('alt') || img.getAttribute('title') || '';
+      if (!name) return;
 
-      if (!reviewers.includes(cleanName)) reviewers.push(cleanName);
+      // Determine review state from the closest titled/labelled container
+      const container = img.closest('[title]') || img.closest('[aria-label]');
+      const stateText = (
+        (container?.getAttribute('title') || '') + ' ' +
+        (container?.getAttribute('aria-label') || '')
+      ).toLowerCase();
 
-      const container = el.closest('[title], [aria-label]');
-      const stateText = (container?.getAttribute('title') || container?.getAttribute('aria-label') || '').toLowerCase();
-
+      let state = 'pending';
       if (stateText.includes('approved') || stateText.includes('approve')) {
-        if (!approvals.includes(cleanName)) approvals.push(cleanName);
-        isApproved = true;
+        state = 'approved';
       } else if (stateText.includes('changes requested')) {
-        if (!changesRequested.includes(cleanName)) changesRequested.push(cleanName);
+        state = 'changes_requested';
       }
 
-      if (currentUser && cleanName.toLowerCase() === currentUser.toLowerCase()) {
-        isAssignedToCurrentUser = true;
-      }
+      addReviewer(name, state);
     });
 
     // ── Strategy 3: aria-label on the whole reviewer section ─────────────────
+    // e.g. <span aria-label="Reviewers: alice, bob">
     const reviewerSections = row.querySelectorAll(
-      '[aria-label*="reviewer"], [aria-label*="Reviewer"]'
+      '[aria-label*="reviewer" i]'
     );
     reviewerSections.forEach(section => {
       const label = section.getAttribute('aria-label') || '';
-      // e.g. "Reviewers: alice, bob"
       const match = label.match(/reviewer[s]?:\s*(.+)/i);
       if (match) {
         match[1].split(',').forEach(name => {
-          const clean = name.trim().replace(/^@/, '');
-          if (clean && !reviewers.includes(clean)) reviewers.push(clean);
-          if (currentUser && clean.toLowerCase() === currentUser.toLowerCase()) {
-            isAssignedToCurrentUser = true;
-          }
+          addReviewer(name, 'pending');
         });
       }
-      // Also check for approval text in the label
       if (label.toLowerCase().includes('approved')) isApproved = true;
     });
 
-    // ── Strategy 4: Modern GitHub uses tooltipped spans ───────────────────────
-    // Look for elements whose title or aria-label includes reviewer username patterns
+    // ── Strategy 4: tooltipped spans with review/approval text ────────────────
     const tooltippedEls = row.querySelectorAll('[title*="review"], [title*="approved"], [title*="Approved"]');
     tooltippedEls.forEach(el => {
       const title = el.getAttribute('title') || '';
       if (title.toLowerCase().includes('approved')) isApproved = true;
-      // Try to extract username from title like "alice approved these changes"
+      // "alice approved these changes"
       const approvedByMatch = title.match(/^(\S+)\s+approved/i);
       if (approvedByMatch) {
-        const name = approvedByMatch[1];
-        if (!reviewers.includes(name)) reviewers.push(name);
-        if (!approvals.includes(name)) approvals.push(name);
-        if (currentUser && name.toLowerCase() === currentUser.toLowerCase()) {
-          isAssignedToCurrentUser = true;
-        }
+        addReviewer(approvedByMatch[1], 'approved');
+      }
+      // "alice requested changes"
+      const changesMatch = title.match(/^(\S+)\s+requested changes/i);
+      if (changesMatch) {
+        addReviewer(changesMatch[1], 'changes_requested');
+      }
+      // "Awaiting requested review from alice"
+      const awaitingMatch = title.match(/awaiting.*review.*from\s+(\S+)/i);
+      if (awaitingMatch) {
+        addReviewer(awaitingMatch[1], 'pending');
       }
     });
 
-    // ── Strategy 5: octocat-style review request icons ────────────────────────
-    // GitHub also puts review request info in the issue meta area
+    // ── Strategy 5: explicit review-requested elements ────────────────────────
     const requestedReviewers = row.querySelectorAll(
       '[data-testid="requested-reviewer"], .review-requested'
     );
     requestedReviewers.forEach(el => {
       const name =
-        el.getAttribute('aria-label') ||
         el.querySelector('img')?.getAttribute('alt') ||
+        el.getAttribute('aria-label') ||
         el.textContent.trim();
-      const clean = name.replace(/^@/, '').trim();
-      if (clean && !reviewers.includes(clean)) reviewers.push(clean);
-      if (currentUser && clean.toLowerCase() === currentUser.toLowerCase()) {
-        isAssignedToCurrentUser = true;
-      }
+      addReviewer(name, 'pending');
     });
 
     return {
