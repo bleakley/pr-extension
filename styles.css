@@ -1,0 +1,342 @@
+/* ── PR Table View Extension Styles ──────────────────────────────────────── */
+
+/* Toggle button wrapper */
+.pr-table-toggle-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+
+/* Toggle button */
+.pr-table-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  color: #24292f;
+  background-color: #f6f8fa;
+  border: 1px solid rgba(31, 35, 40, 0.15);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 80ms, border-color 80ms, box-shadow 80ms;
+}
+
+.pr-table-toggle-btn:hover {
+  background-color: #f3f4f6;
+  border-color: rgba(31, 35, 40, 0.3);
+}
+
+.pr-table-toggle-btn[aria-pressed="true"] {
+  background-color: #dafbe1;
+  border-color: rgba(31, 35, 40, 0.15);
+  color: #1a7f37;
+}
+
+/* Sort selector */
+.pr-table-sort-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pr-table-sort-label {
+  font-size: 13px;
+  color: #57606a;
+  white-space: nowrap;
+}
+
+.pr-table-sort-select {
+  font-size: 13px;
+  padding: 4px 8px;
+  border: 1px solid rgba(31, 35, 40, 0.15);
+  border-radius: 6px;
+  background-color: #f6f8fa;
+  color: #24292f;
+  cursor: pointer;
+}
+
+/* ── Table container ──────────────────────────────────────────────────────── */
+
+#pr-table-container {
+  margin-top: 16px;
+  overflow-x: auto;
+}
+
+.pr-table-info {
+  font-size: 13px;
+  color: #57606a;
+  margin-bottom: 8px;
+}
+
+.pr-table-empty {
+  font-size: 14px;
+  color: #57606a;
+  padding: 24px 0;
+  text-align: center;
+}
+
+/* ── Main table ───────────────────────────────────────────────────────────── */
+
+.pr-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  font-size: 13px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.pr-table thead {
+  background-color: #f6f8fa;
+}
+
+.pr-table th {
+  padding: 8px 12px;
+  text-align: left;
+  font-weight: 600;
+  color: #57606a;
+  border-bottom: 1px solid #d0d7de;
+  white-space: nowrap;
+}
+
+.pr-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid #d0d7de;
+  vertical-align: middle;
+}
+
+.pr-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Row colour coding */
+.pr-table tbody tr.pr-row {
+  background-color: #ffffff;
+  transition: background-color 80ms;
+}
+
+.pr-table tbody tr.pr-row:hover {
+  background-color: #f6f8fa;
+}
+
+/* Highlight: needs your review (unapproved + assigned to you) */
+.pr-table tbody tr.pr-row--needs-your-review {
+  background-color: #fff8c5;
+}
+
+.pr-table tbody tr.pr-row--needs-your-review:hover {
+  background-color: #faf2a0;
+}
+
+/* Draft rows – slightly dimmed */
+.pr-table tbody tr.pr-row--draft {
+  opacity: 0.75;
+}
+
+/* ── Column widths ────────────────────────────────────────────────────────── */
+
+.pr-table .col-number   { width: 52px; }
+.pr-table .col-status   { width: 72px; }
+.pr-table .col-approved { width: 110px; }
+.pr-table .col-reviewers{ min-width: 120px; }
+.pr-table .col-author   { width: 110px; }
+.pr-table .col-comments { width: 36px; text-align: center; }
+.pr-table .col-updated  { width: 90px; white-space: nowrap; }
+.pr-table .col-labels   { min-width: 80px; }
+
+/* ── Links ────────────────────────────────────────────────────────────────── */
+
+.pr-table .pr-link {
+  color: #0969da;
+  text-decoration: none;
+}
+
+.pr-table .pr-link:hover {
+  text-decoration: underline;
+}
+
+.pr-table .pr-number {
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace;
+}
+
+.pr-table .pr-title {
+  font-weight: 500;
+  color: #24292f;
+}
+
+/* ── Badges ───────────────────────────────────────────────────────────────── */
+
+.pr-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.pr-badge--open {
+  background-color: #dafbe1;
+  color: #1a7f37;
+  border: 1px solid #1a7f3730;
+}
+
+.pr-badge--draft {
+  background-color: #f6f8fa;
+  color: #57606a;
+  border: 1px solid #d0d7de;
+}
+
+.pr-badge--approved {
+  background-color: #dafbe1;
+  color: #1a7f37;
+  border: 1px solid #1a7f3730;
+  cursor: help;
+}
+
+.pr-badge--changes {
+  background-color: #fff8c5;
+  color: #9a6700;
+  border: 1px solid #d4a72c30;
+}
+
+.pr-badge--pending {
+  background-color: #f6f8fa;
+  color: #57606a;
+  border: 1px solid #d0d7de;
+}
+
+/* ── Reviewer badges ──────────────────────────────────────────────────────── */
+
+.reviewer-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  font-size: 11px;
+  border-radius: 20px;
+  background-color: #f6f8fa;
+  color: #24292f;
+  border: 1px solid #d0d7de;
+  white-space: nowrap;
+  margin: 1px;
+}
+
+.reviewer-badge--approved {
+  background-color: #dafbe1;
+  color: #1a7f37;
+  border-color: #1a7f3730;
+}
+
+.reviewer-badge--changes {
+  background-color: #fff8c5;
+  color: #9a6700;
+  border-color: #d4a72c30;
+}
+
+.you-tag {
+  font-style: normal;
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+/* ── Author & misc ────────────────────────────────────────────────────────── */
+
+.pr-author {
+  font-size: 12px;
+  color: #57606a;
+}
+
+.pr-author--you {
+  font-weight: 600;
+  color: #0969da;
+}
+
+.pr-no-reviewers {
+  color: #8c959f;
+}
+
+/* ── Labels ───────────────────────────────────────────────────────────────── */
+
+.pr-label {
+  display: inline-block;
+  padding: 2px 7px;
+  font-size: 11px;
+  border-radius: 20px;
+  margin: 1px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+/* ── Dark mode support ────────────────────────────────────────────────────── */
+
+@media (prefers-color-scheme: dark) {
+  .pr-table-toggle-btn {
+    color: #c9d1d9;
+    background-color: #21262d;
+    border-color: rgba(240, 246, 252, 0.1);
+  }
+
+  .pr-table-toggle-btn:hover {
+    background-color: #30363d;
+  }
+
+  .pr-table-toggle-btn[aria-pressed="true"] {
+    background-color: #1b4721;
+    color: #3fb950;
+  }
+
+  .pr-table-sort-label { color: #8b949e; }
+
+  .pr-table-sort-select {
+    background-color: #21262d;
+    color: #c9d1d9;
+    border-color: rgba(240, 246, 252, 0.1);
+  }
+
+  .pr-table {
+    background-color: #0d1117;
+    border-color: #30363d;
+  }
+
+  .pr-table thead { background-color: #161b22; }
+
+  .pr-table th {
+    color: #8b949e;
+    border-color: #30363d;
+  }
+
+  .pr-table td { border-color: #21262d; }
+
+  .pr-table tbody tr.pr-row { background-color: #0d1117; }
+  .pr-table tbody tr.pr-row:hover { background-color: #161b22; }
+
+  .pr-table tbody tr.pr-row--needs-your-review { background-color: #2d2a00; }
+  .pr-table tbody tr.pr-row--needs-your-review:hover { background-color: #3a3500; }
+
+  .pr-table .pr-link { color: #58a6ff; }
+  .pr-table .pr-title { color: #c9d1d9; }
+
+  .pr-badge--open   { background-color: #1b4721; color: #3fb950; }
+  .pr-badge--draft  { background-color: #21262d; color: #8b949e; border-color: #30363d; }
+  .pr-badge--approved { background-color: #1b4721; color: #3fb950; }
+  .pr-badge--changes  { background-color: #2e2000; color: #d29922; }
+  .pr-badge--pending  { background-color: #21262d; color: #8b949e; border-color: #30363d; }
+
+  .reviewer-badge { background-color: #21262d; color: #c9d1d9; border-color: #30363d; }
+  .reviewer-badge--approved { background-color: #1b4721; color: #3fb950; }
+  .reviewer-badge--changes  { background-color: #2e2000; color: #d29922; }
+
+  .pr-author { color: #8b949e; }
+  .pr-author--you { color: #58a6ff; }
+
+  .pr-no-reviewers { color: #484f58; }
+
+  .pr-table-info { color: #8b949e; }
+}
